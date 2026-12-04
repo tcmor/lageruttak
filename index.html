@@ -1920,6 +1920,7 @@ $("#e-make").addEventListener("click",makeLabels);
 
 /* ---------- Til regnskap: én PDF per prosjektnummer ---------- */
 const FAKTURA_EPOST="fakturamottak@ghv.no";
+const ORGNR="123456789", AVSENDER="GHV Systeminnredning, avd. Arendal";   // org.nr. på alle IO-dokumenter (for Tripletex)
 function rgKey(u){ return u.type==="kunde" && !u.prosjektnr ? "Kunde "+(u.kunde||u.orgnr||"") : pnr(u); }
 function safeName(t){ return String(t).replace(/[^\wæøåÆØÅ-]+/g,"_").replace(/^_+|_+$/g,"").slice(0,60)||"ukjent"; }
 function rgFile(key,io){ return `IO_${safeName(key)}_${io?io.dato:today()}${io?"_"+io.nr:""}.pdf`; }
@@ -1973,12 +1974,13 @@ function toppBlokk(doc,list,crops,L,R,y,maxY){
 function projectPdf(key,list,io,crops){
   const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}); const L=14,R=196; let y=20;
   try{ doc.setProperties({title:rgFile(key,io).replace(/\.pdf$/,""),subject:`IO ${key}`,author:"GHV Systeminnredning, avd. Arendal"}); }catch{}
+  doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(110); doc.text(`${AVSENDER}  ·  Org.nr. ${ORGNR}`,R,12,{align:"right"}); 
   const kunde=list.some(u=>u.type==="kunde"), utenNr=key.startsWith("Kunde "), dates=list.map(u=>u.dato).filter(Boolean).sort();
   const kunder=[...new Set(list.filter(u=>u.type==="kunde").map(u=>u.kunde||u.orgnr).filter(Boolean))].join(", ");
   doc.setFont("helvetica","bold"); doc.setFontSize(17); doc.setTextColor(20);
   { const t=doc.splitTextToSize(utenNr?`IO – uttak til ${key.slice(6)}`:kunde?`IO – uttak til kunde, prosjekt ${key}`:`IO – intern overføring til prosjekt ${key}`,R-L); doc.text(t,L,y); y+=(t.length-1)*7; }
   doc.setFont("helvetica","normal"); doc.setFontSize(10.5); y+=9;
-  const meta=[["Prosjektnr",utenNr?"MANGLER":key]].concat(kunde?[["Kunde",kunder]]:[]).concat([["Fra lager",LAGER],["Dato",fmtDate(io?io.dato:today())],
+  const meta=[["Prosjektnr",utenNr?"MANGLER":key]].concat(kunde?[["Kunde",kunder]]:[]).concat([["Fra lager",[...new Set(list.filter(u=>u.type!=="retur").map(ulager))].join(", ")||LAGER],["Dato",fmtDate(io?io.dato:today())],
     ["Periode",dates.length?(dates[0]===dates[dates.length-1]?fmtDate(dates[0]):fmtDate(dates[0])+" – "+fmtDate(dates[dates.length-1])):""],["Registreringer",String(list.length)]]);
   if(kunde){ const o=list.find(u=>u.orgnr); if(o) meta.splice(2,0,["Orgnr",o.orgnr]); const rf=[...new Set(list.map(u=>u.ref).filter(Boolean))]; if(rf.length) meta.splice(3,0,["Referanse",rf.join(", ")]); }
   if(io) meta.unshift(["IO-nr",io.nr]);
@@ -2000,8 +2002,8 @@ function projectPdf(key,list,io,crops){
   doc.line(L,y-1,R,y-1); y+=5; if(y>280){ doc.addPage(); y=20; }
   doc.setFont("helvetica","bold"); doc.setFontSize(12); doc.text("Sum kostpris",cA,y,{align:"right"}); doc.text(pkr(sum)+" kr",cK,y,{align:"right"});
   doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.setTextColor(110); y+=8;
-  for(const n of ["Kostpris = innpris – rabatt + frakt (DKK omregnet med gjeldende kurs). Retur er trukket fra.", miss?`${miss} linje${miss>1?"r":""} mangler pris og er ikke med i summen.`:null].filter(Boolean)){ doc.text(n,L,y); y+=4.5; }
-  const pages=doc.getNumberOfPages(); for(let p=1;p<=pages;p++){ doc.setPage(p); doc.setFontSize(8); doc.setTextColor(140); doc.text(`${kunde?key:"Prosjekt "+key}  –  side ${p} av ${pages}`,R,290,{align:"right"}); }
+  for(const n of ["Kostpris = innpris – rabatt + frakt (DKK og EUR omregnet med gjeldende kurs). Retur er trukket fra.", miss?`${miss} linje${miss>1?"r":""} mangler pris og er ikke med i summen.`:null].filter(Boolean)){ doc.text(n,L,y); y+=4.5; }
+  const pages=doc.getNumberOfPages(); for(let p=1;p<=pages;p++){ doc.setPage(p); doc.setFontSize(8); doc.setTextColor(140); doc.text(`${kunde?key:"Prosjekt "+key}  –  side ${p} av ${pages}`,R,290,{align:"right"}); doc.text(`${AVSENDER}  ·  Org.nr. ${ORGNR}`,L,290); }
   return doc.output("blob");
 }
 let rgBusy=false; const rgConfirm=new Set();
@@ -2151,6 +2153,7 @@ async function arkSikre(list){
 function bilagPage(doc,u,crops){
   const L=18, R=192, s=sign(u); let y=22;
   const line=yy=>{ doc.setDrawColor(190); doc.line(L,yy,R,yy); };
+  doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(110); doc.text(`${AVSENDER}  ·  Org.nr. ${ORGNR}`,R,12,{align:"right"}); 
   doc.setFont("helvetica","bold"); doc.setFontSize(17); doc.setTextColor(20); doc.text(typeTxt(u),L,y);
   doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(110); doc.text(u.arkNr?u.arkNr:"Bilag "+bilagNr(u),R,y,{align:"right"}); { const io=kost[u.id]&&kost[u.id].io; if(io) doc.text(io.nr,R,y+4.5,{align:"right"}); }
   y+=11; doc.setFontSize(10.5);
