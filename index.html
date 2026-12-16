@@ -1314,7 +1314,7 @@ Regler:
 - Ta bare med linjer der montøren har skrevet et antall for hånd. Trykte rader uten håndskrift er ikke uttak.
 - Antall i PK-kolonnen går i "pk", antall i STK-kolonnen går i "stk". Kolonnen «Antall» på DEKO-skjema er stk.
 - Finn varen i katalogen under (id i første kolonne). Finnes den ikke: "vareId": null, og bruk "antall" og "enhet" (stk, pk, plater, rull …).
-- Håndskrevne varer under eller ved siden av tabellen er også uttak.
+- Håndskrevne varer under eller ved siden av tabellen er også uttak. Fritekst under «Andre varer» med antall (f.eks. «4 stk Standard gips 1200 x 2400») SKAL alltid med i "linjer": finn varen i katalogen (Standard gips 1200×2400 = Standard gipsplate 1200×2400), sett antallet i "stk" (eller "pk" hvis det står pk), og sett sikker=true når både vare og antall er tydelige. Et uttak skal aldri bare stå i "kommentar".
 - Står det RETUR på arket: type "retur". Uttak til en kunde i stedet for et prosjekt: type "kunde" og fyll "kunde".
 - Timelister for regningsarbeid uten lageruttak: type "ingen", og forklar i "kommentar".
 - Lagernumre som 20010, 252230, 201010, 2002020 og 2001010 er IKKE prosjektnummer. Prosjektnummeret står ved «Prosjekt» eller «Til prosjekt».
@@ -1454,7 +1454,7 @@ async function skShow(i){
       el("div",{class:"fields"},fld("Type",sType),fld("Prosjektnr",iP),fld("Kunde (ved uttak til kunde)",iK),fld("Dato",iD),fld("Montør",iM)));
     save=()=>{ d.type=sType.value; d.prosjektnr=iP.value.replace(/\D/g,""); d.kunde=iK.value.trim(); d.dato=iD.value||d.dato; d.montor=iM.value.trim(); d.hode_ok=true; if(d.type==="ingen") p.status="ingen"; };
   } else {
-    const l=d.linjer[q.i]; const crop=skCrop(p,l.y);
+    const l=d.linjer[q.i]; const crop=l.y?skCrop(p,l.y):null, hel=l.y?null:skCrop(p,null);
     const sel=el("select",{style:"width:100%;height:46px"},el("option",{value:""},"Ikke i registeret"),...GROUPS.map(g=>el("optgroup",{label:g},...PRODUCTS.filter(x=>x.g===g).map(x=>el("option",{value:x.id},`${x.n}, ${x.v}${x.vnr?" ("+x.vnr+")":""}`)))));
     sel.value=l.vareId||"";
     const iPk=inp(l.pk||"","text","decimal"), iStk=inp(l.stk||"","text","decimal"), iN=inp(l.beskrivelse), iA=inp(l.antall||"","text","decimal"), iE=inp(l.enhet||"stk"), iPr=inp(l.pris??"","text","decimal");
@@ -1469,7 +1469,7 @@ async function skShow(i){
     const sync=()=>{ const lm=erLm(); reg.hidden=!sel.value||lm; lmReg.hidden=!lm; fri.hidden=!!sel.value; }; sel.addEventListener("change",sync); sync();
     body.push(el("h2",{},l.beskrivelse||"Linje"), el("p",{class:"it-var"},l.sporsmal||"Sjekk vare og antall."), crop?el("div",{class:"scan"},crop):null,
       el("div",{class:"field",style:"margin-bottom:10px"},el("label",{},"Vare"),sel), reg, lmReg, fri,
-      el("div",{class:"actions"},el("button",{type:"button",class:"btn small danger",onclick:()=>{ d.linjer.splice(q.i,1); skQ=skQ.filter(x=>x!==q).map(x=>x.p===p&&x.kind==="linje"&&x.i>q.i?{...x,i:x.i-1}:x); skRender(); skShow(Math.min(skI,skQ.length-1)); }},"Fjern linjen")));
+      el("div",{class:"actions"},el("button",{type:"button",class:"btn small danger",onclick:()=>{ d.linjer.splice(q.i,1); skQ=skQ.filter(x=>x!==q).map(x=>x.p===p&&x.kind==="linje"&&x.i>q.i?{...x,i:x.i-1}:x); skRender(); skShow(Math.min(skI,skQ.length-1)); }},"Fjern linjen")), hel?el("p",{class:"it-var",style:"margin-top:14px"},"Arket:"):null, hel?el("div",{class:"scan"},hel):null);
     const num=v=>{ const x=Number(String(v).replace(/\s/g,"").replace(",",".")); return isFinite(x)&&x>0?x:0; };
     save=()=>{ l.vareId=sel.value||null;
       if(l.vareId&&erLm()){ const s2=num(iLs.value), m2=num(iLm.value);
