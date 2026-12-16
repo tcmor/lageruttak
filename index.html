@@ -856,7 +856,7 @@ function renderPrices(){
         el("div",{class:"it-name"},p.n,el("span",{style:"font-weight:400;color:var(--muted)"}," "+p.v)),
         el("div",{class:"line2"},
           el("span",{},`${x.cur&&x.cur!=="NOK"?"Innpris":"Engros"} ${NOK2.format(x.h)} ${per}`+(x.k?`, rabatt ${NOK2.format(x.k*100)} %`:"")+(x.fp?`, frakt ${NOK2.format(x.fp*100)} %`:`, frakt ${NOK2.format((x.i||0)+(x.j||0))} kr`)+(x.u?`, utpris ${NOK2.format(x.u)}`:"")),
-          el("span",{class:"kost"},`${NOK.format(kostPk(p)||0)} pr pk`+(p.perPk>1?`, ${NOK2.format(kostStk(p)||0)} pr stk`:""))),
+          el("span",{class:"kost"},`${NOK.format(kostPk(p)||0)} pr ${p.unit==="stk"&&!(p.perPk>1)?"stk":"pk"}`+(p.perPk>1?`, ${NOK2.format(kostStk(p)||0)} pr stk`:""))),
         price(p)?null:el("div",{class:"changed"},"Mangler pris"), kilderEl(p,x), codesEl(p));
       if(editing.has(p.id)){
         const fH=el("input",{type:"number",step:"0.01",inputmode:"decimal",value:x.h,id:"h-"+p.id});
