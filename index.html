@@ -1386,6 +1386,7 @@ async function skRun(){
   } finally { SK.running=false; SK.ctl=null; $("#sk-stop").hidden=true; skRender(); }
 }
 function skNeedsHead(p){ const d=p.data; return !d.hode_ok && (!d.hode_sikker || !d.prosjektnr || (d.type==="kunde"&&!d.kunde)); }
+function skAddLine(p){ p.data.linjer.push({beskrivelse:"Ny linje",antall:0,enhet:"stk",pris:null,vareId:null,pk:0,stk:0,sikker:false,ok:false,sporsmal:"Ingen linjer ble lest fra arket. Velg vare og antall."}); skRender(); const i=skQuestions().findIndex(q=>q.p===p&&q.kind==="linje"); skOpen(i); }
 function skNeedsLine(l){ return !l.ok && (!l.sikker || (!l.vareId && l.pris==null)); }
 function skQuestions(){
   const q=[]; for(const p of SK.pages){ if(p.status!=="ferdig") continue;
@@ -1416,7 +1417,8 @@ function skRender(){
     const acts=el("div",{class:"actions",style:"padding:0 14px 14px"});
     if(p.status==="ferdig"){
       const dx=skDup(p); if(dx) card.append(el("div",{class:"dupwarn"},el("b",{},"Mulig duplikat. "),skDupTekst(dx)));
-      acts.append(skReady(p)?el("button",{class:"btn small primary",onclick:()=>skApprove(p)},"Godkjenn"):el("button",{class:"btn small primary",onclick:()=>skOpen(skQuestions().findIndex(q=>q.p===p))},"Svar på spørsmål"));
+      const qi=skQuestions().findIndex(q=>q.p===p);
+      acts.append(skReady(p)?el("button",{class:"btn small primary",onclick:()=>skApprove(p)},"Godkjenn"):qi>=0?el("button",{class:"btn small primary",onclick:()=>skOpen(qi)},"Svar på spørsmål"):el("button",{class:"btn small primary",onclick:()=>skAddLine(p)},"Legg til linje"));
       acts.append(el("button",{class:"btn small",onclick:()=>skEditPage(p)},"Rett linjer"), el("button",{class:"btn small",onclick:()=>{ p.status="ignorert"; skRender(); }},"Hopp over"));
     }
     if(p.status==="ingen") acts.append(el("button",{class:"btn small",onclick:()=>{ p.status="ferdig"; p.data.type="uttak"; p.data.hode_sikker=false; skRender(); }},"Det er et uttak likevel"));
